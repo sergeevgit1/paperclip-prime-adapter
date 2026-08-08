@@ -1,0 +1,1 @@
+import {it,expect} from "vitest";import {testEnvironment} from "./test.js";it("fails local target without spawning",async()=>expect((await testEnvironment({companyId:"c",config:{},executionTarget:{kind:"local"}} as any)).status).toBe("fail"));
