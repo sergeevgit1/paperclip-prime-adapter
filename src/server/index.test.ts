@@ -9,6 +9,8 @@ describe("createServerAdapter", () => {
 
     expect(standardContract.type).toBe("prime_remote");
     expect(adapter.supportsRemoteManagedEnvironments).toBe(true);
+    expect(adapter.requiresRemoteManagedEnvironment).toBe(true);
+    expect(adapter.requiredManagedEnvironmentDriver).toBe("ssh");
     expect(adapter.supportsLocalAgentJwt).toBe(true);
     expect(adapter.supportsInstructionsBundle).toBe(true);
     expect(adapter.requiresMaterializedRuntimeSkills).toBe(false);

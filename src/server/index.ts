@@ -6,6 +6,8 @@ import { testEnvironment } from "./test.js";
 
 export type PrimeRemoteServerAdapterModule = ServerAdapterModule & {
   supportsRemoteManagedEnvironments: true;
+  requiresRemoteManagedEnvironment: true;
+  requiredManagedEnvironmentDriver: "ssh";
 };
 
 export function createServerAdapter(): PrimeRemoteServerAdapterModule {
@@ -16,6 +18,8 @@ export function createServerAdapter(): PrimeRemoteServerAdapterModule {
     supportsInstructionsBundle: true,
     requiresMaterializedRuntimeSkills: false,
     supportsRemoteManagedEnvironments: true,
+    requiresRemoteManagedEnvironment: true,
+    requiredManagedEnvironmentDriver: "ssh",
     agentConfigurationDoc,
     execute,
     testEnvironment,
