@@ -19,7 +19,7 @@ Provide an installable external Paperclip runtime adapter that executes Prime Ag
 
 ## Architecture
 
-The adapter is an external package loaded with Paperclip's external adapter plugin mechanism. It declares `canRunRemote: true` and uses the current `@paperclipai/adapter-utils` execution-target APIs.
+The adapter is an external package loaded with Paperclip's external adapter plugin mechanism. It accepts the `executionTarget` resolved by Paperclip core and uses the current `@paperclipai/adapter-utils` execution-target APIs. The current `ServerAdapterModule` contract has no separate `canRunRemote` flag.
 
 Data flow:
 
