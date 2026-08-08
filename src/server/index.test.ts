@@ -1,10 +1,14 @@
+import type { ServerAdapterModule } from "@paperclipai/adapter-utils";
 import { describe, expect, it } from "vitest";
 import { createServerAdapter } from "./index.js";
 
 describe("createServerAdapter", () => {
-  it("exports the prime_remote server contract", async () => {
+  it("exports the prime_remote server contract and managed-environment capability", async () => {
     const adapter = createServerAdapter();
-    expect(adapter.type).toBe("prime_remote");
+    const standardContract: ServerAdapterModule = adapter;
+
+    expect(standardContract.type).toBe("prime_remote");
+    expect(adapter.supportsRemoteManagedEnvironments).toBe(true);
     expect(adapter.supportsLocalAgentJwt).toBe(true);
     expect(adapter.supportsInstructionsBundle).toBe(true);
     expect(adapter.requiresMaterializedRuntimeSkills).toBe(false);
