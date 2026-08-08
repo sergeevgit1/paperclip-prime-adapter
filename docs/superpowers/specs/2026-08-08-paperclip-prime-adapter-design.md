@@ -10,7 +10,7 @@ Provide an installable external Paperclip runtime adapter that executes Prime Ag
 
 ## Non-goals
 
-- Do not modify Paperclip core.
+- Keep the adapter package independent from Paperclip core; carry the generic external-adapter remote-capability extension as a separate Paperclip change.
 - Do not modify or route through `prime_agent_mcp.py`.
 - Do not create a second task registry.
 - Do not expose the host-side Paperclip agent token to the remote machine.
@@ -19,7 +19,7 @@ Provide an installable external Paperclip runtime adapter that executes Prime Ag
 
 ## Architecture
 
-The adapter is an external package loaded with Paperclip's external adapter plugin mechanism. It declares `canRunRemote: true` and uses the current `@paperclipai/adapter-utils` execution-target APIs.
+The adapter is an external package loaded with Paperclip's external adapter plugin mechanism. It accepts the `executionTarget` resolved by Paperclip core and uses the current `@paperclipai/adapter-utils` execution-target APIs. The current `ServerAdapterModule` contract has no separate `canRunRemote` flag.
 
 Data flow:
 
@@ -39,8 +39,8 @@ The external package exports a default adapter plugin with:
 - type: `prime_remote`;
 - label: `Prime Agent (Remote)`;
 - media: code/terminal icon and neutral brand color;
-- `canRunRemote: true`;
 - `supportsLocalAgentJwt: true`;
+- runtime capability `supportsRemoteManagedEnvironments: true` (consumed by the companion Paperclip core extension);
 - server module with `execute`, `testEnvironment`, `listModels`, and a session codec that always returns `null` for V1;
 - config schema for `command`, `model`, `cwd`, `promptTemplate`, `timeoutSec`, and `graceSec`.
 
