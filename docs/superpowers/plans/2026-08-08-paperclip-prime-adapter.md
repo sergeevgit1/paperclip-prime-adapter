@@ -48,6 +48,7 @@ it("exports the prime_remote server contract", async () => {
   const adapter = createServerAdapter();
   expect(adapter.type).toBe("prime_remote");
   expect(adapter.supportsLocalAgentJwt).toBe(true);
+  expect(adapter.supportsRemoteManagedEnvironments).toBe(true);
   expect(adapter.supportsInstructionsBundle).toBe(true);
   expect(adapter.requiresMaterializedRuntimeSkills).toBe(false);
   expect(adapter.models?.some((model) => model.id === "cx/gpt-5.6-terra")).toBe(true);
@@ -125,7 +126,7 @@ The remote SSH user is not sandboxed; use a dedicated account and managed worksp
 export { createServerAdapter } from "./server/index.js";
 ```
 
-`src/server/index.ts` must return a `ServerAdapterModule` with capability flags, models, `execute`, `testEnvironment`, `getRuntimeCommandSpec`, and the six config fields asserted by the test. Defaults:
+`src/server/index.ts` must return a `ServerAdapterModule` intersection that declares `supportsRemoteManagedEnvironments: true`, plus the standard capability flags, models, `execute`, `testEnvironment`, `getRuntimeCommandSpec`, and the six config fields asserted by the test. Keep the intersection local until the companion Paperclip core extension is published in `@paperclipai/adapter-utils`. Defaults:
 
 - command: `/home/macbot11i7/.local/bin/prime-agent`;
 - model: `cx/gpt-5.6-terra`;
