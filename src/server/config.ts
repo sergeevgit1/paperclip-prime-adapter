@@ -13,10 +13,14 @@ export interface PrimeRemoteConfig {
   model: string;
   cwd: string;
   instructionsFilePath: string;
+  runtimePath: string;
   promptTemplate: string;
   timeoutSec: number;
   graceSec: number;
 }
+
+export const DEFAULT_PRIME_RUNTIME_PATH =
+  "/home/macbot11i7/.local/opt/node-v22.23.2-linux-x64/bin:/home/macbot11i7/.local/bin:/usr/local/bin:/usr/bin:/bin";
 
 export function readPrimeRemoteConfig(
   config: Record<string, unknown>,
@@ -28,6 +32,7 @@ export function readPrimeRemoteConfig(
   const model = asString(config.model, "cx/gpt-5.6-terra").trim();
   const cwd = asString(config.cwd, "").trim();
   const instructionsFilePath = asString(config.instructionsFilePath, "").trim();
+  const runtimePath = asString(config.runtimePath, DEFAULT_PRIME_RUNTIME_PATH).trim();
   const promptTemplate = asString(
     config.promptTemplate,
     DEFAULT_PAPERCLIP_AGENT_PROMPT_TEMPLATE,
@@ -44,6 +49,15 @@ export function readPrimeRemoteConfig(
   if (instructionsFilePath && !instructionsFilePath.startsWith("/")) {
     throw new Error("Managed instructions path must be an absolute POSIX path");
   }
+  if (
+    !runtimePath ||
+    runtimePath.length > 4096 ||
+    runtimePath.includes("\n") ||
+    runtimePath.includes("\r") ||
+    runtimePath.split(":").some((entry) => !entry.startsWith("/"))
+  ) {
+    throw new Error("runtimePath must be a colon-separated list of absolute POSIX directories");
+  }
   if (timeoutSec <= 0) {
     throw new Error("timeoutSec must be greater than zero");
   }
@@ -56,6 +70,7 @@ export function readPrimeRemoteConfig(
     model,
     cwd,
     instructionsFilePath,
+    runtimePath,
     promptTemplate,
     timeoutSec,
     graceSec,

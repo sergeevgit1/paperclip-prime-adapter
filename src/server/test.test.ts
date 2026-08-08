@@ -26,6 +26,7 @@ describe("testEnvironment", () => {
     expect(mocks.process).toHaveBeenCalledWith(
       "environment-test", target, "/home/macbot11i7/.local/bin/prime-agent", ["--version"], expect.any(Object),
     );
+    expect(mocks.process.mock.calls[0][4].env.PATH).toContain("node-v22.23.2-linux-x64/bin");
     expect(JSON.stringify(mocks.process.mock.calls)).not.toContain("--print");
   });
 

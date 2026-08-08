@@ -50,6 +50,14 @@ export function createServerAdapter(): PrimeRemoteServerAdapterModule {
         },
         { key: "cwd", label: "Working directory", type: "text", default: "" },
         {
+          key: "runtimePath",
+          label: "Runtime PATH",
+          type: "text",
+          default:
+            "/home/macbot11i7/.local/opt/node-v22.23.2-linux-x64/bin:/home/macbot11i7/.local/bin:/usr/local/bin:/usr/bin:/bin",
+          required: true,
+        },
+        {
           key: "promptTemplate",
           label: "Prompt template",
           type: "textarea",

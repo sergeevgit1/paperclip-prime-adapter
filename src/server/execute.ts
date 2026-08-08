@@ -67,13 +67,23 @@ export async function execute(
       ...buildPaperclipEnv(ctx.agent),
       PAPERCLIP_RUN_ID: ctx.runId,
       ...bridge.env,
+      PATH: config.runtimePath,
     };
     const managedInstructions = await loadManagedInstructions(
       config.instructionsFilePath,
       ctx.onLog,
     );
     const { prompt, metrics } = buildPrimePrompt(ctx, config, managedInstructions);
-    const args = ["--print", "--cwd", cwd, "--model", config.model, "--", prompt];
+    const args = [
+      "--print",
+      "--no-session",
+      "--cwd",
+      cwd,
+      "--model",
+      config.model,
+      "--",
+      prompt,
+    ];
 
     await ctx.onMeta?.({
       adapterType: "prime_remote",

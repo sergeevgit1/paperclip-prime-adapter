@@ -21,7 +21,7 @@ describe("createServerAdapter", () => {
     expect(typeof adapter.execute).toBe("function");
     expect(typeof adapter.testEnvironment).toBe("function");
     expect((await adapter.getConfigSchema?.())?.fields.map((field) => field.key)).toEqual([
-      "command", "model", "cwd", "promptTemplate", "timeoutSec", "graceSec",
+      "command", "model", "cwd", "runtimePath", "promptTemplate", "timeoutSec", "graceSec",
     ]);
   });
 });

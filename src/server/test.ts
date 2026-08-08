@@ -44,7 +44,10 @@ export async function testEnvironment(
   }
 
   const cwd = target.remoteCwd;
-  const env = buildPaperclipEnv({ id: "environment-test", companyId: ctx.companyId });
+  const env = {
+    ...buildPaperclipEnv({ id: "environment-test", companyId: ctx.companyId }),
+    PATH: config.runtimePath,
+  };
   checks.push({ code: "prime_workspace", level: "info", message: "Managed workspace staging is used for Prime runs" });
   try {
     await ensureAdapterExecutionTargetCommandResolvable(config.command, target, cwd, env, { timeoutSec: 30 });
