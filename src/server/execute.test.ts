@@ -1,0 +1,1 @@
+import {it,expect,vi} from "vitest"; import {execute} from "./execute.js";it("requires remote before execution",async()=>await expect(execute({config:{},executionTarget:{kind:"local"}} as any)).rejects.toThrow("SSH"));
