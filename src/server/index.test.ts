@@ -12,7 +12,12 @@ describe("createServerAdapter", () => {
     expect(adapter.supportsLocalAgentJwt).toBe(true);
     expect(adapter.supportsInstructionsBundle).toBe(true);
     expect(adapter.requiresMaterializedRuntimeSkills).toBe(false);
-    expect(adapter.models?.some((model) => model.id === "cx/gpt-5.6-terra")).toBe(true);
+    expect(adapter.models?.map((model) => model.id)).toEqual([
+      "cx/gpt-5.6-terra",
+      "cx/gpt-5.6-sol",
+      "cx/gpt-5.6-luna",
+      "cx/gpt-5.5",
+    ]);
     expect(typeof adapter.execute).toBe("function");
     expect(typeof adapter.testEnvironment).toBe("function");
     expect((await adapter.getConfigSchema?.())?.fields.map((field) => field.key)).toEqual([

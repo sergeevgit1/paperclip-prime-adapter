@@ -1,14 +1,5 @@
-export function parseLine(
-  line: string,
-  stream: "stdout" | "stderr",
-  ts: string,
-) {
-  if (!line.trim()) {
-    return [];
-  }
-  if (stream === "stderr") {
-    return [{ kind: "stderr" as const, ts, text: line }];
-  }
+export function parseStdoutLine(line: string, ts: string) {
+  if (!line.trim()) return [];
 
   try {
     const value: unknown = JSON.parse(line);
@@ -17,7 +8,13 @@ export function parseLine(
       value !== null &&
       typeof (value as { message?: unknown }).message === "string"
     ) {
-      return [{ kind: "assistant" as const, ts, text: (value as { message: string }).message }];
+      return [
+        {
+          kind: "assistant" as const,
+          ts,
+          text: (value as { message: string }).message,
+        },
+      ];
     }
   } catch {
     // Prime may write ordinary text among JSON messages.
@@ -25,5 +22,3 @@ export function parseLine(
 
   return [{ kind: "stdout" as const, ts, text: line }];
 }
-
-export default { parseLine };

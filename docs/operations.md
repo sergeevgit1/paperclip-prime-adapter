@@ -1,9 +1,90 @@
 # Prime Remote operations
 
-Install this adapter as a local external plugin from `/home/macbot11i7/prime-workspaces/paperclip-prime-adapter` after `corepack pnpm verify` succeeds. Configure a dedicated Paperclip SSH environment: host, port, dedicated SSH user, dedicated key binding, and known-hosts record. Enable strict known-host checking. Do not share the SSH key with other services.
+## Prerequisites
 
-Remote SSH execution is **not a sandbox**. V1 runs only in Paperclip-managed workspace copies; do not configure in-place production workspaces. Run the adapter environment test before assigning agents.
+- Paperclip core includes the generic `supportsRemoteManagedEnvironments` extension.
+- Prime Agent is installed on the SSH host.
+- The SSH user has a dedicated writable base directory for Paperclip-managed run copies.
+- Remote SSH execution is **not a sandbox**. The Prime process has the permissions of the SSH user.
 
-For smoke testing, create a paused test agent with heartbeat disabled in an isolated workspace, then manually create a smoke issue. Verify the run's terminal status, adapter/model, environment-test result, issue readback/comment, and clean local/remote workspace. Keep the agent paused and heartbeat disabled.
+## Build and verify
 
-Rollback: pause the agent and cancel active runs; reassign or archive it; uninstall/disable the plugin; remove the dedicated SSH environment/key binding; then remove the package path only after confirming no agent references `prime_remote`.
+From `/home/macbot12i7/project/paperclip-prime-adapter`:
+
+```text
+corepack pnpm install --frozen-lockfile
+corepack pnpm verify
+```
+
+The verification must report passing tests, successful TypeScript compilation, and:
+
+```text
+prime_remote package verification passed
+```
+
+## Install the external adapter
+
+Use an authenticated instance-admin Board session:
+
+1. Open **Settings → Adapters**.
+2. Install from local path `/home/macbot12i7/project/paperclip-prime-adapter`.
+3. Confirm adapter type `prime_remote`, source `external`, and remote-managed environment capability enabled.
+
+Do not edit the Paperclip database to install or assign the adapter.
+
+## Create the SSH environment
+
+Create a dedicated SSH environment with:
+
+- host and port for the Prime machine;
+- dedicated SSH username;
+- remote workspace base such as `/home/macbot11i7/paperclip-workspaces`;
+- a dedicated private key;
+- a pinned `known_hosts` record;
+- strict host-key checking enabled.
+
+Paperclip moves an entered private key into its secret store and persists only `privateKeySecretRef`. Do not place the key in agent config, issues, Git, logs, or this document.
+
+Run the saved environment probe and require a successful SSH connection before assigning it.
+
+## Configure the test agent
+
+Create a dedicated agent named `Prime Проверка` in the test company. Keep it paused and heartbeat disabled while configuring:
+
+- adapter: `prime_remote`;
+- model: `cx/gpt-5.6-terra`;
+- environment: the dedicated Prime SSH environment;
+- local authoritative workspace: an isolated Git repository;
+- remote behavior: managed workspace copy only;
+- command: `/home/macbot11i7/.local/bin/prime-agent`.
+
+Run the adapter environment test. It must detect the SSH target, resolve the command, and complete `prime-agent --version` without a paid prompt.
+
+## Smoke test
+
+Create one manually approved smoke issue that asks Prime to:
+
+1. create `.paperclip-prime-smoke` containing the current run ID;
+2. read it back;
+3. add a safe issue comment through the run-scoped callback bridge;
+4. remove the marker;
+5. stop without commit, push, deployment, service restart, or external side effect.
+
+Verify:
+
+- terminal Paperclip run status and exit code;
+- adapter type and model;
+- issue comment and final state;
+- clean local Git workspace;
+- marker absent locally and remotely;
+- no active Prime process for the smoke workspace;
+- test agent paused and heartbeat disabled after the run.
+
+## Rollback
+
+1. Pause the Prime agent and cancel active runs.
+2. Reassign or archive agents that reference `prime_remote`.
+3. Disable or uninstall the external adapter through Board.
+4. Remove the dedicated SSH environment and revoke its key.
+5. Remove the package path only after readback confirms no remaining agent reference.
+6. If the generic core extension must be rolled back, restore the previous Paperclip image tag; no database migration rollback is required.

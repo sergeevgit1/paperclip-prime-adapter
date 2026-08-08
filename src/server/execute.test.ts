@@ -1,3 +1,6 @@
+import { mkdtemp, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -57,7 +60,10 @@ beforeEach(() => {
   mocks.resolve.mockResolvedValue(undefined);
   mocks.process.mockResolvedValue(processSuccess);
   mocks.buildEnv.mockReturnValue({ PAPERCLIP_API_KEY: "host-token", SAFE: "yes" });
-  mocks.logEnv.mockImplementation((env) => env);
+  mocks.logEnv.mockImplementation((env) => ({
+    ...env,
+    PAPERCLIP_API_KEY: "***REDACTED***",
+  }));
 });
 
 describe("execute", () => {
@@ -91,7 +97,39 @@ describe("execute", () => {
     expect(mocks.bridge).toHaveBeenCalledWith(expect.objectContaining({ hostApiToken: "host-agent-token" }));
     const serialized = JSON.stringify({ env: mocks.process.mock.calls[0][4].env, meta: ctx.onMeta.mock.calls, result });
     expect(serialized).not.toContain("host-agent-token");
+    expect(JSON.stringify(ctx.onMeta.mock.calls)).not.toContain("bridge-token");
     expect(mocks.process.mock.calls[0][3].at(-1)).not.toContain("host-agent-token");
+  });
+
+  it("injects managed instructions into the Prime prompt", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "prime-execute-instructions-"));
+    const instructionsFilePath = path.join(dir, "AGENTS.md");
+    await writeFile(instructionsFilePath, "Operate from managed instructions.", "utf8");
+    const ctx = context({
+      config: {
+        ...context().config,
+        instructionsFilePath,
+      },
+    });
+
+    await execute(ctx);
+
+    expect(mocks.process.mock.calls[0][3].at(-1)).toContain(
+      "Operate from managed instructions.",
+    );
+  });
+
+  it("keeps the final 20,000 output characters", async () => {
+    mocks.process.mockResolvedValue({
+      ...processSuccess,
+      stdout: `start-marker${"x".repeat(20_000)}tail-marker`,
+    });
+
+    const result = await execute(context());
+
+    expect(result.resultJson?.stdout).not.toContain("start-marker");
+    expect(result.resultJson?.stdout).toContain("tail-marker");
+    expect(String(result.resultJson?.stdout)).toHaveLength(20_000);
   });
 
   it("maps non-zero exits to the first stderr line", async () => {

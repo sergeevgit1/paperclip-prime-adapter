@@ -12,6 +12,7 @@ export interface PrimeRemoteConfig {
   command: string;
   model: string;
   cwd: string;
+  instructionsFilePath: string;
   promptTemplate: string;
   timeoutSec: number;
   graceSec: number;
@@ -26,6 +27,7 @@ export function readPrimeRemoteConfig(
   ).trim();
   const model = asString(config.model, "cx/gpt-5.6-terra").trim();
   const cwd = asString(config.cwd, "").trim();
+  const instructionsFilePath = asString(config.instructionsFilePath, "").trim();
   const promptTemplate = asString(
     config.promptTemplate,
     DEFAULT_PAPERCLIP_AGENT_PROMPT_TEMPLATE,
@@ -39,6 +41,9 @@ export function readPrimeRemoteConfig(
   if (!model) {
     throw new Error("Prime model must be configured");
   }
+  if (instructionsFilePath && !instructionsFilePath.startsWith("/")) {
+    throw new Error("Managed instructions path must be an absolute POSIX path");
+  }
   if (timeoutSec <= 0) {
     throw new Error("timeoutSec must be greater than zero");
   }
@@ -46,7 +51,15 @@ export function readPrimeRemoteConfig(
     throw new Error("graceSec must be zero or greater");
   }
 
-  return { command, model, cwd, promptTemplate, timeoutSec, graceSec };
+  return {
+    command,
+    model,
+    cwd,
+    instructionsFilePath,
+    promptTemplate,
+    timeoutSec,
+    graceSec,
+  };
 }
 
 export function requireRemoteSshTarget(

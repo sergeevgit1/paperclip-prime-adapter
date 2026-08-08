@@ -14,12 +14,13 @@ import {
   buildPaperclipEnv,
 } from "@paperclipai/adapter-utils/server-utils";
 import { readPrimeRemoteConfig, requireRemoteSshTarget } from "./config.js";
+import { loadManagedInstructions } from "./instructions.js";
 import { buildPrimePrompt } from "./prompt.js";
 
 const OUTPUT_CAP = 20_000;
 
 function capOutput(value: string): string {
-  return value.slice(0, OUTPUT_CAP);
+  return value.slice(-OUTPUT_CAP);
 }
 
 function firstNonEmptyLine(value: string): string {
@@ -67,7 +68,11 @@ export async function execute(
       PAPERCLIP_RUN_ID: ctx.runId,
       ...bridge.env,
     };
-    const { prompt, metrics } = buildPrimePrompt(ctx, config);
+    const managedInstructions = await loadManagedInstructions(
+      config.instructionsFilePath,
+      ctx.onLog,
+    );
+    const { prompt, metrics } = buildPrimePrompt(ctx, config, managedInstructions);
     const args = ["--print", "--cwd", cwd, "--model", config.model, "--", prompt];
 
     await ctx.onMeta?.({

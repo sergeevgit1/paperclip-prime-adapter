@@ -11,6 +11,7 @@ import type { PrimeRemoteConfig } from "./config.js";
 export function buildPrimePrompt(
   ctx: AdapterExecutionContext,
   config: PrimeRemoteConfig,
+  managedInstructions = "",
 ): { prompt: string; metrics: Record<string, number> } {
   const wakePrompt = renderPaperclipWakePrompt(ctx.context.paperclipWake, {
     resumedSession: false,
@@ -30,6 +31,7 @@ export function buildPrimePrompt(
     ?.issue;
   const issueDescription = asString(wakeIssue?.description, "").trim();
   const prompt = joinPromptSections([
+    managedInstructions,
     wakePrompt,
     issueDescription,
     asString(ctx.context.paperclipSessionHandoffMarkdown, "").trim(),
