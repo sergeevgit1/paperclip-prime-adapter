@@ -30,10 +30,13 @@ export function buildPrimePrompt(
   const wakeIssue = (ctx.context.paperclipWake as { issue?: { description?: unknown } } | null)
     ?.issue;
   const issueDescription = asString(wakeIssue?.description, "").trim();
+  const taskMarkdown = asString(ctx.context.paperclipTaskMarkdown, "").trim();
+  const agentMessage = asString(ctx.context.paperclipAgentMessage, "").trim();
   const prompt = joinPromptSections([
     managedInstructions,
     wakePrompt,
-    issueDescription,
+    taskMarkdown || issueDescription,
+    agentMessage,
     asString(ctx.context.paperclipSessionHandoffMarkdown, "").trim(),
     heartbeatPrompt,
     "Use PAPERCLIP_API_URL and PAPERCLIP_API_KEY from the process environment for Paperclip API operations. Never print either value.",

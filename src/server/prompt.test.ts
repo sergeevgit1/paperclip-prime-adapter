@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildPrimePrompt } from "./prompt.js";
 
 const config = {
-  command: "/prime", model: "model", cwd: "", instructionsFilePath: "", promptTemplate: "Agent {{agent.name}} company {{company.id}} run {{run.id}}", timeoutSec: 1, graceSec: 0,
+  command: "/prime", model: "model", cwd: "", instructionsFilePath: "", runtimePath: "/usr/bin:/bin", promptTemplate: "Agent {{agent.name}} company {{company.id}} run {{run.id}}", timeoutSec: 1, graceSec: 0,
 };
 function context(wake: unknown) {
   return {
@@ -34,5 +34,42 @@ describe("buildPrimePrompt", () => {
     const { prompt } = buildPrimePrompt(context(recovery), config);
     expect(prompt).toContain("Recover");
     expect(prompt).not.toContain("Agent Prime company company-1 run run-1");
+  });
+
+  it("uses the authoritative task markdown when the wake payload has no embedded issue", () => {
+    const ctx = context({ reason: "manual" });
+    ctx.context.paperclipTaskMarkdown = [
+      "Paperclip task context:",
+      "- Issue: CONTENT-42",
+      "",
+      "Issue description:",
+      "Create the universal Prime adapter marker PRIME-UNIVERSAL-42.",
+    ].join("\n");
+
+    const { prompt } = buildPrimePrompt(ctx, config);
+
+    expect(prompt).toContain("CONTENT-42");
+    expect(prompt).toContain("PRIME-UNIVERSAL-42");
+  });
+
+  it("uses a direct agent message when a run is not issue-backed", () => {
+    const ctx = context(null);
+    ctx.context.paperclipAgentMessage = "Inspect the repository and report PRIME-DIRECT-7.";
+
+    const { prompt } = buildPrimePrompt(ctx, config);
+
+    expect(prompt).toContain("PRIME-DIRECT-7");
+  });
+
+  it("does not duplicate an issue description already carried by task markdown", () => {
+    const ctx = context({
+      issue: { title: "Issue title", description: "UNIQUE-DESCRIPTION-TOKEN" },
+    });
+    ctx.context.paperclipTaskMarkdown =
+      "Paperclip task context:\n\nIssue description:\nUNIQUE-DESCRIPTION-TOKEN";
+
+    const { prompt } = buildPrimePrompt(ctx, config);
+
+    expect(prompt.match(/UNIQUE-DESCRIPTION-TOKEN/g)).toHaveLength(1);
   });
 });

@@ -35,7 +35,7 @@ function context(overrides: Record<string, unknown> = {}) {
     runId: "run-1",
     agent: { id: "agent-1", companyId: "company-1", name: "Prime", adapterType: "prime_remote", adapterConfig: {} },
     runtime: { sessionId: null, sessionParams: null, sessionDisplayId: null, taskKey: null },
-    config: { command: "/opt/prime-agent", model: "cx/gpt-5.6-terra", timeoutSec: 17, graceSec: 3, promptTemplate: "Run {{run.id}}" },
+    config: { command: "/opt/prime-agent", model: "cx/gpt-5.6-terra", timeoutSec: 17, graceSec: 3, promptTemplate: "Agent {{agent.name}} run {{run.id}}" },
     context: { paperclipWorkspace: { cwd: "/local/workspace" }, paperclipWake: null },
     executionTarget: target,
     onLog: vi.fn(async () => {}),
@@ -82,7 +82,7 @@ describe("execute", () => {
     expect(order).toEqual(["stage", "bridge", "resolve", "process", "stop", "restore"]);
     expect(mocks.process).toHaveBeenCalledWith(
       "run-1", expect.objectContaining({ remoteCwd: "/remote/run/workspace" }), "/opt/prime-agent",
-      ["--print", "--no-session", "--cwd", "/remote/run/workspace", "--model", "cx/gpt-5.6-terra", "--", expect.stringContaining("Run run-1")],
+      ["--print", "--no-session", "--cwd", "/remote/run/workspace", "--model", "cx/gpt-5.6-terra", "--", expect.stringContaining("run run-1")],
       expect.objectContaining({ onSpawn: ctx.onSpawn, env: expect.objectContaining({ PAPERCLIP_API_KEY: "bridge-token", PATH: expect.stringContaining("node-v22.23.2-linux-x64/bin") }) }),
     );
     expect(mocks.process.mock.calls[0][4].env).not.toHaveProperty("host-agent-token");
@@ -140,6 +140,61 @@ describe("execute", () => {
   it("maps timeout exits with the configured timeout", async () => {
     mocks.process.mockResolvedValue({ ...processSuccess, exitCode: null, timedOut: true });
     await expect(execute(context())).resolves.toMatchObject({ timedOut: true, errorMessage: "Prime timed out after 17 seconds" });
+  });
+
+  it("fails a zero exit when Prime returns no stdout", async () => {
+    mocks.process.mockResolvedValue({
+      ...processSuccess,
+      stdout: "  \n",
+      stderr: "diagnostic only",
+    });
+
+    await expect(execute(context())).resolves.toMatchObject({
+      exitCode: 1,
+      errorCode: "prime_empty_output",
+      errorMessage: "Prime returned no output",
+      summary: "diagnostic only",
+    });
+  });
+
+  it("preserves the original non-zero exit when stdout is empty", async () => {
+    mocks.process.mockResolvedValue({
+      ...processSuccess,
+      exitCode: 23,
+      stdout: "",
+      stderr: "prime failed",
+    });
+
+    await expect(execute(context())).resolves.toMatchObject({
+      exitCode: 23,
+      errorCode: null,
+      errorMessage: "prime failed",
+    });
+  });
+
+  it("sends the authoritative task markdown to Prime for any agent identity", async () => {
+    const ctx = context({
+      agent: {
+        id: "agent-arbitrary-99",
+        companyId: "company-1",
+        name: "Arbitrary Agent",
+        adapterType: "prime_remote",
+        adapterConfig: {},
+      },
+      context: {
+        paperclipWorkspace: { cwd: "/local/workspace" },
+        paperclipWake: { reason: "manual" },
+        paperclipTaskMarkdown: "Execute task PRIME-ANY-AGENT-99",
+      },
+    });
+
+    await execute(ctx);
+
+    expect(mocks.process.mock.calls[0][3].at(-1)).toContain("PRIME-ANY-AGENT-99");
+    expect(mocks.process.mock.calls[0][3].at(-1)).toContain("Arbitrary Agent");
+    expect(mocks.prepare).toHaveBeenCalledWith(
+      expect.objectContaining({ target, workspaceLocalDir: "/local/workspace" }),
+    );
   });
 
   it("restores when bridge startup fails", async () => {

@@ -117,21 +117,27 @@ export async function execute(
     );
     const stdout = capOutput(processResult.stdout);
     const stderr = capOutput(processResult.stderr);
+    const emptySuccessfulOutput =
+      processResult.exitCode === 0 && !processResult.timedOut && stdout.trim().length === 0;
+    const exitCode = emptySuccessfulOutput ? 1 : processResult.exitCode;
 
     return {
-      exitCode: processResult.exitCode,
+      exitCode,
       signal: processResult.signal,
       timedOut: processResult.timedOut,
+      errorCode: emptySuccessfulOutput ? "prime_empty_output" : null,
       errorMessage: processResult.timedOut
         ? `Prime timed out after ${config.timeoutSec} seconds`
-        : processResult.exitCode === 0
+        : emptySuccessfulOutput
+          ? "Prime returned no output"
+          : processResult.exitCode === 0
           ? null
           : firstNonEmptyLine(stderr),
       provider: "prime",
       model: config.model,
       billingType: "unknown",
       sessionId: null,
-      summary: stdout || stderr,
+      summary: stdout.trim().length > 0 ? stdout : stderr,
       resultJson: { stdout, stderr },
     };
   } finally {

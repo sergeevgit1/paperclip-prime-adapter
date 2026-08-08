@@ -47,6 +47,16 @@ Paperclip moves an entered private key into its secret store and persists only `
 
 Run the saved environment probe and require a successful SSH connection before assigning it.
 
+## Assign to agents
+
+The adapter has no built-in agent or environment ID. For every compatible agent:
+
+- set adapter type to `prime_remote`;
+- select the shared Prime SSH environment as `defaultEnvironmentId`;
+- keep agent-specific model, prompt and timeout values in that agent's adapter config.
+
+Several agents in the same company may select the same SSH environment. Paperclip still creates a run-scoped remote workspace, callback bridge, lease and cleanup lifecycle for each run. Do not copy SSH credentials into agent config.
+
 ## Configure the test agent
 
 Create a dedicated agent named `Prime Проверка` in the test company. Keep it paused and heartbeat disabled while configuring:
