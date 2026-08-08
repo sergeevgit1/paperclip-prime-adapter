@@ -22,7 +22,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "verify": "pnpm test && pnpm typecheck && pnpm build && node scripts/verify-package.mjs"
+    "verify": "corepack pnpm test && corepack pnpm typecheck && corepack pnpm build && node scripts/verify-package.mjs"
   },
   "dependencies": {
     "@paperclipai/adapter-utils": "^2026.325.0"
