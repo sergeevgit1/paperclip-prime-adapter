@@ -115,8 +115,8 @@ export const label = "Prime Agent (Remote)";
 export const models = [
   { id: "cx/gpt-5.6-terra", label: "GPT-5.6 Terra" },
   { id: "cx/gpt-5.6-sol", label: "GPT-5.6 Sol" },
-  { id: "cx/gpt-5.4", label: "GPT-5.4" },
-  { id: "cx/gpt-5.3-codex", label: "GPT-5.3 Codex" },
+  { id: "cx/gpt-5.6-luna", label: "GPT-5.6 Luna" },
+  { id: "cx/gpt-5.5", label: "GPT-5.5" },
 ];
 export const agentConfigurationDoc = `# prime_remote agent configuration
 Requires a Paperclip SSH environment and Prime Agent installed on the remote host.
