@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.vitest/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.worktrees/
+__pycache__/
+*.py[cod]
+.pytest_cache/
