@@ -51,6 +51,7 @@ beforeEach(() => {
   mocks.prepare.mockResolvedValue({
     workspaceRemoteDir: "/remote/run/workspace",
     runtimeRootDir: "/remote/runtime",
+    assetDirs: {},
     restoreWorkspace: vi.fn(async () => {}),
   });
   mocks.bridge.mockResolvedValue({
@@ -101,6 +102,41 @@ describe("execute", () => {
     expect(mocks.process.mock.calls[0][3].at(-1)).not.toContain("host-agent-token");
   });
 
+  it("uses the stable remote target directory without creating a run-scoped workspace when persistentWorkspace is enabled", async () => {
+    mocks.prepare.mockResolvedValue({
+      workspaceRemoteDir: "/remote/agents/agent-1/project-1",
+      runtimeRootDir: "/remote/agents/agent-1/project-1/.paperclip-runtime/prime",
+      restoreWorkspace: vi.fn(async () => {}),
+    });
+    const ctx = context({
+      config: {
+        ...context().config,
+        persistentWorkspace: true,
+      },
+      context: {
+        ...context().context,
+        paperclipWorkspace: {
+          cwd: "/local/workspace",
+          remoteCwd: "/remote/agents/agent-1/project-1",
+        },
+      },
+    });
+
+    await execute(ctx);
+
+    expect(mocks.prepare).toHaveBeenCalledWith(expect.objectContaining({
+      workspaceRemoteDir: "/remote/agents/agent-1/project-1",
+      syncWorkspace: false,
+    }));
+    expect(mocks.process).toHaveBeenCalledWith(
+      "run-1",
+      expect.objectContaining({ remoteCwd: "/remote/agents/agent-1/project-1" }),
+      "/opt/prime-agent",
+      expect.arrayContaining(["--cwd", "/remote/agents/agent-1/project-1"]),
+      expect.anything(),
+    );
+  });
+
   it("injects managed instructions into the Prime prompt", async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), "prime-execute-instructions-"));
     const instructionsFilePath = path.join(dir, "AGENTS.md");
@@ -117,6 +153,51 @@ describe("execute", () => {
     expect(mocks.process.mock.calls[0][3].at(-1)).toContain(
       "Operate from managed instructions.",
     );
+  });
+
+  it("stages selected Paperclip skills and loads each one explicitly in Prime", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "prime-execute-skills-"));
+    const selectedSource = path.join(root, "selected");
+    const unselectedSource = path.join(root, "unselected");
+    mocks.prepare.mockResolvedValue({
+      workspaceRemoteDir: "/remote/run/workspace",
+      runtimeRootDir: "/remote/runtime",
+      assetDirs: {
+        "paperclip-skill-0": "/remote/runtime/paperclip-skill-0",
+      },
+      restoreWorkspace: vi.fn(async () => {}),
+    });
+    const ctx = context({
+      config: {
+        ...context().config,
+        paperclipSkillSync: { desiredSkills: ["company/selected"] },
+        paperclipRuntimeSkills: [
+          {
+            key: "company/selected",
+            runtimeName: "company-selected",
+            source: selectedSource,
+            sourceStatus: "available",
+          },
+          {
+            key: "company/unselected",
+            runtimeName: "company-unselected",
+            source: unselectedSource,
+            sourceStatus: "available",
+          },
+        ],
+      },
+    });
+
+    await execute(ctx);
+
+    expect(mocks.prepare).toHaveBeenCalledWith(expect.objectContaining({
+      assets: [{ key: "paperclip-skill-0", localDir: selectedSource }],
+    }));
+    expect(mocks.process.mock.calls[0][3]).toEqual(expect.arrayContaining([
+      "--skill",
+      "/remote/runtime/paperclip-skill-0",
+    ]));
+    expect(mocks.process.mock.calls[0][3]).not.toContain(unselectedSource);
   });
 
   it("keeps the final 20,000 output characters", async () => {

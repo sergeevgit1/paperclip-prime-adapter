@@ -16,7 +16,7 @@ export function createServerAdapter(): PrimeRemoteServerAdapterModule {
     models,
     supportsLocalAgentJwt: true,
     supportsInstructionsBundle: true,
-    requiresMaterializedRuntimeSkills: false,
+    requiresMaterializedRuntimeSkills: true,
     supportsRemoteManagedEnvironments: true,
     requiresRemoteManagedEnvironment: true,
     requiredManagedEnvironmentDriver: "ssh",

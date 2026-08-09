@@ -2,6 +2,8 @@ import type {
   AdapterExecutionContext,
   AdapterExecutionResult,
 } from "@paperclipai/adapter-utils";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   ensureAdapterExecutionTargetCommandResolvable,
   overrideAdapterExecutionTargetRemoteCwd,
@@ -12,12 +14,23 @@ import {
 import {
   buildInvocationEnvForLogs,
   buildPaperclipEnv,
+  readPaperclipRuntimeSkillEntries,
+  resolvePaperclipDesiredSkillNames,
 } from "@paperclipai/adapter-utils/server-utils";
 import { readPrimeRemoteConfig, requireRemoteSshTarget } from "./config.js";
 import { loadManagedInstructions } from "./instructions.js";
 import { buildPrimePrompt } from "./prompt.js";
 
 const OUTPUT_CAP = 20_000;
+const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+
+async function resolveSelectedPaperclipSkills(config: Record<string, unknown>) {
+  const available = await readPaperclipRuntimeSkillEntries(config, moduleDir);
+  const desired = new Set(resolvePaperclipDesiredSkillNames(config, available));
+  return available.filter(
+    (entry) => desired.has(entry.key) && entry.sourceStatus !== "missing",
+  );
+}
 
 function capOutput(value: string): string {
   return value.slice(-OUTPUT_CAP);
@@ -32,16 +45,32 @@ export async function execute(
 ): Promise<AdapterExecutionResult> {
   const config = readPrimeRemoteConfig(ctx.config);
   const target = requireRemoteSshTarget(ctx.executionTarget);
-  const workspace = ctx.context.paperclipWorkspace as { cwd?: unknown } | undefined;
+  const workspace = ctx.context.paperclipWorkspace as { cwd?: unknown; remoteCwd?: unknown } | undefined;
   const localCwd =
     (typeof workspace?.cwd === "string" && workspace.cwd) ||
     config.cwd ||
     process.cwd();
+  const persistentRemoteCwd =
+    config.persistentWorkspace && typeof workspace?.remoteCwd === "string" && workspace.remoteCwd.trim().length > 0
+      ? workspace.remoteCwd.trim()
+      : null;
+  const selectedSkills = await resolveSelectedPaperclipSkills(ctx.config);
+  const skillAssets = selectedSkills.map((entry, index) => ({
+    key: `paperclip-skill-${index}`,
+    localDir: entry.source,
+  }));
   const prepared = await prepareAdapterExecutionTargetRuntime({
     runId: ctx.runId,
     target,
     adapterKey: "prime",
     workspaceLocalDir: localCwd,
+    ...(persistentRemoteCwd
+      ? {
+          workspaceRemoteDir: persistentRemoteCwd,
+          syncWorkspace: false,
+        }
+      : {}),
+    ...(skillAssets.length > 0 ? { assets: skillAssets } : {}),
     timeoutSec: config.timeoutSec,
     onRuntimeProgress: ctx.onRuntimeProgress,
   });
@@ -74,6 +103,13 @@ export async function execute(
       ctx.onLog,
     );
     const { prompt, metrics } = buildPrimePrompt(ctx, config, managedInstructions);
+    const skillArgs = skillAssets.flatMap((asset) => {
+      const remoteDir = prepared.assetDirs[asset.key];
+      if (!remoteDir) {
+        throw new Error(`Prime Paperclip skill asset was not staged: ${asset.key}`);
+      }
+      return ["--skill", remoteDir];
+    });
     const args = [
       "--print",
       "--no-session",
@@ -81,6 +117,7 @@ export async function execute(
       cwd,
       "--model",
       config.model,
+      ...skillArgs,
       "--",
       prompt,
     ];

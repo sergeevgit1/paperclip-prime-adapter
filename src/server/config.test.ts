@@ -9,6 +9,12 @@ describe("config", () => {
     });
   });
 
+  it("enables a persistent workspace only when explicitly configured", () => {
+    expect(readPrimeRemoteConfig({ persistentWorkspace: true }).persistentWorkspace).toBe(true);
+    expect(readPrimeRemoteConfig({ persistentWorkspace: "true" }).persistentWorkspace).toBe(false);
+    expect(readPrimeRemoteConfig({}).persistentWorkspace).toBe(false);
+  });
+
   it("validates each documented invalid configuration", () => {
     for (const config of [
       { command: "prime" }, { model: " " }, { instructionsFilePath: "relative.md" }, { runtimePath: "bin:/usr/bin" }, { timeoutSec: 0 }, { graceSec: -1 },

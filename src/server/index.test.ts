@@ -13,7 +13,7 @@ describe("createServerAdapter", () => {
     expect(adapter.requiredManagedEnvironmentDriver).toBe("ssh");
     expect(adapter.supportsLocalAgentJwt).toBe(true);
     expect(adapter.supportsInstructionsBundle).toBe(true);
-    expect(adapter.requiresMaterializedRuntimeSkills).toBe(false);
+    expect(adapter.requiresMaterializedRuntimeSkills).toBe(true);
     expect(adapter.models?.map((model) => model.id)).toEqual([
       "cx/gpt-5.6-terra",
       "cx/gpt-5.6-sol",

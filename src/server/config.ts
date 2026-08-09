@@ -17,6 +17,13 @@ export interface PrimeRemoteConfig {
   promptTemplate: string;
   timeoutSec: number;
   graceSec: number;
+  /**
+   * Reuse a stable remote directory supplied by Paperclip in
+   * `context.paperclipWorkspace.remoteCwd`. The directory is not copied into a
+   * run-scoped `.paperclip-runtime/runs/<runId>/workspace` tree and is never
+   * deleted by the runtime cleanup hook.
+   */
+  persistentWorkspace: boolean;
 }
 
 export const DEFAULT_PRIME_RUNTIME_PATH =
@@ -39,6 +46,7 @@ export function readPrimeRemoteConfig(
   ).trim();
   const timeoutSec = asNumber(config.timeoutSec, 3600);
   const graceSec = asNumber(config.graceSec, 20);
+  const persistentWorkspace = config.persistentWorkspace === true;
 
   if (!command.startsWith("/")) {
     throw new Error("Prime command must be an absolute POSIX path");
@@ -74,6 +82,7 @@ export function readPrimeRemoteConfig(
     promptTemplate,
     timeoutSec,
     graceSec,
+    persistentWorkspace,
   };
 }
 
