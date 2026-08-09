@@ -83,7 +83,7 @@ describe("execute", () => {
     expect(order).toEqual(["stage", "bridge", "resolve", "process", "stop", "restore"]);
     expect(mocks.process).toHaveBeenCalledWith(
       "run-1", expect.objectContaining({ remoteCwd: "/remote/run/workspace" }), "/opt/prime-agent",
-      ["--print", "--no-session", "--cwd", "/remote/run/workspace", "--model", "cx/gpt-5.6-terra", "--", expect.stringContaining("run run-1")],
+      ["--mode", "json", "--no-session", "--cwd", "/remote/run/workspace", "--model", "cx/gpt-5.6-terra", "--", expect.stringContaining("run run-1")],
       expect.objectContaining({ onSpawn: ctx.onSpawn, env: expect.objectContaining({ PAPERCLIP_API_KEY: "bridge-token", PATH: expect.stringContaining("node-v22.23.2-linux-x64/bin") }) }),
     );
     expect(mocks.process.mock.calls[0][4].env).not.toHaveProperty("host-agent-token");

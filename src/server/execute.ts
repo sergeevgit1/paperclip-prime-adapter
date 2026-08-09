@@ -111,7 +111,8 @@ export async function execute(
       return ["--skill", remoteDir];
     });
     const args = [
-      "--print",
+      "--mode",
+      "json",
       "--no-session",
       "--cwd",
       cwd,
